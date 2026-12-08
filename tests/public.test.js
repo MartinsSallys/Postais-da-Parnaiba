@@ -137,6 +137,17 @@ describe("renderPostCard", () => {
     expect(html).toContain("&lt;script&gt;");
   });
 
+  it("escapa a URL da imagem e codifica o slug no link", () => {
+    const html = window.renderPostCard(
+      { ...post, imagem_capa_url: 'https://x/a.png" onerror="alert(1)', slug: 'a"b&c' },
+      ".",
+    );
+
+    expect(html).not.toContain('" onerror="alert(1)"');
+    expect(html).toContain("&quot; onerror=&quot;alert(1)");
+    expect(html).toContain('href="./pages/post.html?slug=a%22b%26c"');
+  });
+
   it("funciona sem base (links relativos)", () => {
     const html = window.renderPostCard(post, "");
     expect(html).toContain('href="post.html?slug=parnaiba-antiga"');
