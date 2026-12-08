@@ -228,13 +228,26 @@ npm run test:watch
 
 Cobertura atual:
 
-- `tests/public.test.js` — escaping de HTML/XSS, URLs de imagem, parâmetros de URL, renderização de cards e `fetchJson`;
+- `tests/public.test.js` — escaping de HTML/XSS, URLs de imagem, parâmetros de URL, renderização de cards, corpo do post (`renderPostBody`) e `fetchJson`;
+- `tests/admin.test.js` — formulário do painel (campos obrigatórios só da seção visível) e mensagens de erro da API;
 - `tests/galeria.test.js` — filtros por década, renderização, estados de erro/vazio e linha do tempo;
 - `tests/galeria-filters.test.js` — busca com debounce, filtros por local, década e ordenação;
 - `tests/main.test.js` — menu mobile, header no scroll e reveal;
 - `tests/static.test.js` — links/imagens/CSS/JS locais existentes e estrutura mínima das páginas.
 
 O workflow `.github/workflows/frontend-tests.yml` roda os testes em cada push/PR.
+
+## Produção e integração com a API
+
+- **Site:** <https://postais-da-parnaiba.acervo-parnaibano.workers.dev> (Cloudflare Workers, configurado em `wrangler.jsonc`; `.assetsignore` lista o que não é publicado).
+- **API:** <https://postais-api.onrender.com>, definida em `js/config.js`. Em `localhost`/`127.0.0.1` o site chama a API em `/api`, na mesma origem.
+- **Painel:** `admin/login.html`. O manual de uso está em [docs/guia-do-painel.md](docs/guia-do-painel.md).
+
+Regras que o frontend assume da API:
+
+- visitantes só recebem posts publicados e eventos marcados como publicados; o painel envia o token do admin e recebe tudo;
+- o conteúdo do post é texto puro: `renderPostBody` (`js/public.js`) escapa o HTML e monta os parágrafos;
+- o formulário do painel é único para postal, texto e evento; `syncRequiredFields` (`admin/app.js`) aplica `required` só à seção visível. Ao adicionar um campo obrigatório, basta marcar `required` no HTML.
 
 ## Licença
 
