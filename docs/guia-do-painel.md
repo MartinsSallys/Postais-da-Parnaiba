@@ -8,7 +8,7 @@ necessário: tudo funciona pelo navegador, com botões e formulários.
 ## 1. Acessando o painel
 
 - **Endereço:** https://postais-da-parnaiba.acervo-parnaibano.workers.dev/admin/login
-- **Usuário:** `JedsonMartins` (atenção às letras maiúsculas)
+- **Usuário:** o nome de usuário informado no ato da entrega (atenção às letras maiúsculas e minúsculas)
 - **Senha:** a senha definida no ato da entrega
 
 > **Dica:** após ~15 minutos sem ninguém acessar o site, o servidor "dorme" para

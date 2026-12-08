@@ -54,7 +54,7 @@ function renderPostais(postais) {
       return `
       <article class="postal-card">
         <div class="postal-card__image">
-          <img src="${imageUrl}" alt="${escapeHtml(postal.titulo)}" loading="lazy">
+          <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(postal.titulo)}" loading="lazy">
           <div class="postal-card__overlay">
             <span class="postal-card__year">${escapeHtml(postal.epoca || "")}</span>
             <p class="postal-card__desc">${escapeHtml(postal.descricao || "")}</p>
@@ -153,7 +153,7 @@ async function loadPostais() {
     grid.innerHTML =
       '<p class="empty-state">Erro ao carregar postais.</p>' +
       '<p class="empty-state">O servidor pode estar iniciando; tente novamente em alguns segundos.</p>' +
-      '<p class="empty-state"><button type="button" onclick="loadPostais()">Tentar novamente</button></p>';
+      '<p class="empty-state"><button type="button" data-retry="postais">Tentar novamente</button></p>';
   }
 }
 
@@ -187,11 +187,11 @@ async function loadTimeline() {
             <span class="timeline-event__date">${escapeHtml(event.data_evento)}</span>
           </div>
           <div class="timeline-event__content">
-            ${hasImage ? `<img class="timeline-event__image" src="${imgUrl}" alt="${escapeHtml(event.titulo)}" loading="lazy">` : ""}
+            ${hasImage ? `<img class="timeline-event__image" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(event.titulo)}" loading="lazy">` : ""}
             <h3 class="timeline-event__title">${escapeHtml(event.titulo)}</h3>
             ${event.subtitulo ? `<p class="timeline-event__subtitle">${escapeHtml(event.subtitulo)}</p>` : ""}
             <p class="timeline-event__desc">${escapeHtml(event.descricao)}</p>
-            ${event.link_externo ? `<a class="timeline-event__link" href="${escapeHtml(event.link_externo)}" target="_blank" rel="noopener">Saiba mais &rarr;</a>` : ""}
+            ${/^https?:\/\//i.test(event.link_externo || "") ? `<a class="timeline-event__link" href="${escapeHtml(event.link_externo)}" target="_blank" rel="noopener">Saiba mais &rarr;</a>` : ""}
           </div>
         </article>
       `;
@@ -201,13 +201,19 @@ async function loadTimeline() {
     container.innerHTML =
       '<p class="empty-state">Erro ao carregar eventos.</p>' +
       '<p class="empty-state">O servidor pode estar iniciando; tente novamente em alguns segundos.</p>' +
-      '<p class="empty-state"><button type="button" onclick="loadTimeline()">Tentar novamente</button></p>';
+      '<p class="empty-state"><button type="button" data-retry="timeline">Tentar novamente</button></p>';
   }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   loadPostais();
   loadTimeline();
+
+  document.addEventListener("click", (e) => {
+    const retry = e.target.closest?.("[data-retry]")?.dataset.retry;
+    if (retry === "postais") loadPostais();
+    if (retry === "timeline") loadTimeline();
+  });
 
   const searchInput = document.getElementById("galeria-search-input");
   if (searchInput) {

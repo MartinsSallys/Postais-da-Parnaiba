@@ -44,11 +44,12 @@ function renderPostBody(conteudo) {
 function renderPostCard(post, base) {
   const imgUrl = getImageUrl(post.imagem_capa_url, base);
   const slug = post.slug || "";
-  const link = base ? base + "/pages/post.html?slug=" + slug : "post.html?slug=" + slug;
+  const query = "post.html?slug=" + encodeURIComponent(slug);
+  const link = base ? base + "/pages/" + query : query;
   return `
     <article class="card chronicle-card article-card">
       <a href="${link}" class="card__media">
-        <img src="${imgUrl}" alt="${escapeHtml(post.titulo)}" loading="lazy" class="card__image">
+        <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(post.titulo)}" loading="lazy" class="card__image">
       </a>
       <div class="card__body">
         ${post.autor ? '<p class="chronicle-card__author">Por: ' + escapeHtml(post.autor) + '</p>' : ""}
@@ -61,11 +62,12 @@ function renderPostCard(post, base) {
 
 function renderPostalCard(postal, base) {
   const imgUrl = getImageUrl(postal.imagem_url, base);
-  const link = base ? base + "/pages/postal.html?id=" + postal.id : "postal.html?id=" + postal.id;
+  const query = "postal.html?id=" + encodeURIComponent(postal.id);
+  const link = base ? base + "/pages/" + query : query;
   return `
     <article class="card card--postal postal-card">
       <a href="${link}" class="card__media postal-card-media">
-        <img src="${imgUrl}" alt="${escapeHtml(postal.titulo)}" loading="lazy" class="card__image">
+        <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(postal.titulo)}" loading="lazy" class="card__image">
       </a>
       <div class="card__body postal-card-content">
         <h3 class="card__title"><a href="${link}" class="card__title-link postal-card-title">${escapeHtml(postal.titulo)}</a></h3>
@@ -74,3 +76,7 @@ function renderPostalCard(postal, base) {
       </div>
     </article>`;
 }
+
+document.addEventListener("click", (event) => {
+  if (event.target.closest?.('[data-retry="reload"]')) window.location.reload();
+});
