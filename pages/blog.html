@@ -80,7 +80,7 @@
         if (!grid) return;
         grid.innerHTML = '<p class="empty-state">Carregando artigos...</p>';
         try {
-            var data = await fetchJson("/posts?size=50");
+            var data = await fetchJson("/posts?publicados_only=true&size=50");
             var posts = data.items || [];
             if (!posts.length) {
                 grid.innerHTML = '<p class="empty-state">Nenhum artigo publicado ainda.</p>';

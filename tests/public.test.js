@@ -83,6 +83,25 @@ describe("getQueryParam", () => {
   });
 });
 
+describe("renderPostBody", () => {
+  it("escapa HTML do conteudo em vez de executa-lo", () => {
+    const html = window.renderPostBody('<img src=x onerror="alert(1)"><script>x</script>');
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+  });
+
+  it("separa paragrafos e preserva quebras de linha", () => {
+    expect(window.renderPostBody("Primeiro.\n\nSegundo\nlinha.\n")).toBe(
+      "<p>Primeiro.</p><p>Segundo<br>linha.</p>",
+    );
+  });
+
+  it("retorna vazio sem conteudo", () => {
+    expect(window.renderPostBody(null)).toBe("");
+  });
+});
+
 describe("renderPostCard", () => {
   const post = {
     titulo: "A Parnaiba antiga",
