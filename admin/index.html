@@ -199,7 +199,7 @@
             <div class="form-field">
               <label for="field-title-post" class="form-field__label">Titulo</label>
               <span class="form-field__hint">Titulo chamativo que resuma o conteudo</span>
-              <input id="field-title-post" name="title_post" type="text" class="form-field__input" placeholder="Ex: A Parnaiba que nossos avos viram" />
+              <input id="field-title-post" name="title_post" type="text" class="form-field__input" placeholder="Ex: A Parnaiba que nossos avos viram" required />
             </div>
 
             <div class="form-row-2">
@@ -211,7 +211,7 @@
               <div class="form-field">
                 <label for="field-author" class="form-field__label">Autor</label>
                 <span class="form-field__hint">Quem escreveu este texto</span>
-                <input id="field-author" name="author" type="text" class="form-field__input" placeholder="Ex: Sallys Martins" />
+                <input id="field-author" name="author" type="text" class="form-field__input" placeholder="Ex: Sallys Martins" required />
               </div>
             </div>
 
@@ -219,7 +219,7 @@
               <div class="form-field">
                 <label for="field-category" class="form-field__label">Categoria</label>
                 <span class="form-field__hint">Classificacao do conteudo</span>
-                <select id="field-category" name="category" class="form-field__input form-field__select">
+                <select id="field-category" name="category" class="form-field__input form-field__select" required>
                   <option value="">Selecione...</option>
                   <option value="cronica">Cronica</option>
                   <option value="noticia">Noticia</option>
@@ -266,7 +266,7 @@
             <div class="form-field">
               <label for="field-content" class="form-field__label">Conteudo</label>
               <span class="form-field__hint">Texto completo do artigo</span>
-              <textarea id="field-content" name="content" class="form-field__input form-field__textarea" rows="8" placeholder="Escreva o conteudo do artigo aqui..."></textarea>
+              <textarea id="field-content" name="content" class="form-field__input form-field__textarea" rows="8" placeholder="Escreva o conteudo do artigo aqui..." required></textarea>
             </div>
           </div>
 

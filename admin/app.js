@@ -87,7 +87,7 @@ async function request(path, { method = "GET", body = null, auth = true, parseJs
     let message = "Falha ao comunicar com a API.";
     try {
       const data = await response.json();
-      message = data.detail || data.message || data.error || message;
+      message = formatApiError(data.detail) || data.message || data.error || message;
     } catch {
       try {
         const text = await response.text();
@@ -106,6 +106,12 @@ async function request(path, { method = "GET", body = null, auth = true, parseJs
   }
 
   return null;
+}
+
+function formatApiError(detail) {
+  if (!Array.isArray(detail)) return detail || "";
+  const fields = detail.map((item) => item?.loc?.[item.loc.length - 1]).filter(Boolean);
+  return fields.length ? `Verifique os campos: ${[...new Set(fields)].join(", ")}.` : "";
 }
 
 function normalizeCollection(payload) {
@@ -545,6 +551,8 @@ async function openModal(type, id = null) {
     submitText.textContent = id ? "Salvar Alteracoes" : "Criar Evento";
   }
 
+  syncRequiredFields(form);
+
   form.dataset.type = type;
   entityId.value = id || "";
 
@@ -602,6 +610,14 @@ async function openModal(type, id = null) {
   modal.classList.add("is-visible");
   modal.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
+}
+
+// Hidden required fields would silently block the browser from submitting.
+function syncRequiredFields(form) {
+  form.querySelectorAll("[required], [data-required]").forEach((field) => {
+    field.dataset.required = "true";
+    field.required = !field.closest(".form-section")?.classList.contains("is-hidden");
+  });
 }
 
 function setValue(id, value) {
