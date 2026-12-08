@@ -19,6 +19,10 @@ necessário: tudo funciona pelo navegador, com botões e formulários.
 > **Sessão:** por segurança, o login vale por 60 minutos. Se o painel pedir
 > login de novo no meio do uso, é só entrar novamente — nada se perde.
 
+> **Senha errada várias vezes:** depois de 5 tentativas em 1 minuto o login
+> fica bloqueado para o seu acesso (a mensagem aparece em inglês: "Rate limit
+> exceeded"). Espere 1 minuto e tente de novo.
+
 ---
 
 ## 2. O que dá para gerenciar
@@ -53,20 +57,38 @@ No topo do painel há **contadores** com os totais de cada coleção e um campo 
 1. Clique em **+ Novo Texto**
 2. Preencha:
    - **Título** (obrigatório) e **Subtítulo**
-   - **Autor** — nome de quem escreveu
-   - **Categoria** — Crônica, Notícia, Manchete ou Estudo Histórico
+   - **Autor** (obrigatório) — nome de quem escreveu
+   - **Categoria** (obrigatório) — Crônica, Notícia, Manchete ou Estudo Histórico
    - **Resumo** — texto curto exibido na listagem do blog
-   - **Conteúdo** — o texto completo do artigo
+   - **Conteúdo** (obrigatório) — o texto completo do artigo
 3. **Status do texto:**
    - **Rascunho** — salvo, mas invisível no site (padrão)
    - **Publicado** — aparece no blog imediatamente
-   - **Agendado** — publica automaticamente na data que você escolher
+   - **Agendado** — guarda a data escolhida, mas continua invisível no site.
+     **A publicação ainda não é automática:** quando a data chegar, edite o
+     texto e marque **Publicado**
    - **Arquivado** — sai do ar sem ser apagado
 4. Imagem de capa opcional (mesma regra: JPEG/PNG/WebP, até 10 MB)
 5. **Salvar Registro**
 
 > **Importante:** textos novos começam como **Rascunho**. Para o público
 > ver, é preciso marcar **Publicado**.
+
+**Como o conteúdo aparece no site**
+
+- O conteúdo é texto simples. Deixe uma **linha em branco** para separar
+  parágrafos; uma quebra de linha simples vira quebra de linha no site.
+- Negrito, links e outros códigos (HTML ou Markdown) **não são
+  interpretados**: aparecem no site exatamente como foram digitados.
+
+**Endereço (link) do texto**
+
+- O endereço é criado a partir do título. Enquanto o texto é Rascunho ou
+  Agendado, mudar o título muda o endereço.
+- Depois de **Publicado**, o endereço fica fixo: você pode corrigir o título
+  e o conteúdo à vontade que os links já compartilhados continuam funcionando.
+- A data de publicação é a do momento em que o texto foi publicado e não muda
+  quando ele é editado depois.
 
 ## 5. Cadastrar um Evento na Linha do Tempo
 
@@ -88,6 +110,8 @@ No topo do painel há **contadores** com os totais de cada coleção e um campo 
 Cada item da lista tem botões de ação:
 
 - **Editar** — abre o mesmo formulário do cadastro com os dados preenchidos.
+  Se faltar um campo obrigatório, o navegador destaca o campo; se o servidor
+  recusar algum dado, a mensagem "Verifique os campos: ..." indica qual.
   Para trocar a imagem, basta selecionar um novo arquivo (a imagem antiga é
   removida do armazenamento automaticamente).
 - **Excluir** — pede confirmação antes de apagar. **Exclusão é definitiva**:
