@@ -82,15 +82,15 @@
         }
         container.innerHTML = '<p class="empty-state">Carregando artigo...</p>';
         try {
-            var post = await fetchJson("/posts/" + slug);
+            var post = await fetchJson("/posts/" + encodeURIComponent(slug));
             var imgUrl = getImageUrl(post.imagem_capa_url, "..");
             document.title = escapeHtml(post.titulo) + " | Postais da Parnaíba";
             container.innerHTML =
-                '<img src="' + imgUrl + '" alt="' + escapeHtml(post.titulo) + '" loading="lazy" class="card__image">' +
+                '<img src="' + escapeHtml(imgUrl) + '" alt="' + escapeHtml(post.titulo) + '" loading="lazy" class="card__image">' +
                 '<div class="card__body post-card-content">' +
                 '<h2 id="post-title">' + escapeHtml(post.titulo) + '</h2>' +
                 (post.autor ? '<p class="chronicle-card__author">Por: ' + escapeHtml(post.autor) + '</p>' : '') +
-                '<div class="post-body">' + (post.conteudo || '') + '</div>' +
+                '<div class="post-body">' + renderPostBody(post.conteudo) + '</div>' +
                 '<div class="postal-actions">' +
                 '<button type="button" class="btn btn--secondary share-btn">Compartilhar</button>' +
                 '</div>' +

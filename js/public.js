@@ -32,6 +32,15 @@ async function fetchJson(path) {
   return res.json();
 }
 
+function renderPostBody(conteudo) {
+  return String(conteudo || "")
+    .split(/\r?\n\s*\r?\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+    .map((paragraph) => "<p>" + escapeHtml(paragraph).replace(/\r?\n/g, "<br>") + "</p>")
+    .join("");
+}
+
 function renderPostCard(post, base) {
   const imgUrl = getImageUrl(post.imagem_capa_url, base);
   const slug = post.slug || "";
