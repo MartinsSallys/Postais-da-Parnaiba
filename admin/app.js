@@ -237,6 +237,9 @@ function showLoading(container) {
 let allPostais = [];
 let allPosts = [];
 let allTimeline = [];
+let instagramStatus = null;
+let instagramPostId = null;
+let instagramPublishing = false;
 
 async function loadDashboard() {
   const sections = ["postal-list", "posts-list", "timeline-list"];
@@ -378,6 +381,7 @@ function renderPosts(posts) {
           </div>
         </div>
         <div class="archive-card__actions">
+          ${status === "published" ? `<button class="btn btn--outline btn--small" data-action="instagram" data-id="${id}">Instagram</button>` : ""}
           <button class="btn btn--outline btn--small" data-action="edit" data-type="post" data-id="${id}">Editar</button>
           <button class="btn btn--danger btn--small" data-action="delete" data-type="post" data-id="${id}">Excluir</button>
         </div>
@@ -418,6 +422,257 @@ function renderTimeline(events) {
       </article>`;
     })
     .join("");
+}
+
+// === Instagram ===
+const IG_MEDIA_LABELS = { feed: "Feed", story: "Story" };
+const IG_STATUS_LABELS = { pending: "Pendente", published: "Publicado", failed: "Falhou" };
+
+function formatInstagramDate(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+}
+
+function renderInstagramStatus(status) {
+  instagramStatus = status || null;
+  const container = document.getElementById("instagram-status");
+  const actions = document.getElementById("instagram-actions");
+  if (!container || !actions) return;
+
+  if (!instagramStatus || !instagramStatus.configured) {
+    actions.innerHTML = "";
+    container.innerHTML = `<div class="instagram-panel instagram-panel--muted">
+      <p class="instagram-panel__title">Integracao nao configurada</p>
+      <p class="instagram-panel__text">Defina META_APP_ID, META_APP_SECRET e IG_REDIRECT_URI no servidor para habilitar a publicacao no Instagram.</p>
+    </div>`;
+    updateInstagramModalButtons();
+    return;
+  }
+
+  if (!instagramStatus.connected) {
+    actions.innerHTML = `<button id="instagram-connect-btn" class="btn btn--primary" type="button">Conectar conta</button>`;
+    container.innerHTML = `<div class="instagram-panel">
+      <p class="instagram-panel__title">Nenhuma conta conectada</p>
+      <p class="instagram-panel__text">Autorize uma conta profissional do Instagram para publicar os textos do acervo no feed e nos stories.</p>
+    </div>`;
+    document.getElementById("instagram-connect-btn")?.addEventListener("click", connectInstagram);
+    updateInstagramModalButtons();
+    return;
+  }
+
+  actions.innerHTML = `<button id="instagram-disconnect-btn" class="btn btn--outline" type="button">Desconectar</button>`;
+  const expires = formatInstagramDate(instagramStatus.token_expires_at);
+  container.innerHTML = `<div class="instagram-panel">
+    <p class="instagram-panel__title">Conectado como @${escapeHtml(instagramStatus.username || "conta do Instagram")}</p>
+    <p class="instagram-panel__text">${expires ? `Token valido ate ${escapeHtml(expires)}.` : "Conta pronta para publicar."}</p>
+  </div>`;
+  document.getElementById("instagram-disconnect-btn")?.addEventListener("click", disconnectInstagram);
+  updateInstagramModalButtons();
+}
+
+async function loadInstagramStatus() {
+  const container = document.getElementById("instagram-status");
+  if (!container) return;
+  try {
+    renderInstagramStatus(await request("/instagram/status"));
+  } catch (error) {
+    instagramStatus = null;
+    container.innerHTML = `<div class="instagram-panel instagram-panel--muted">
+      <p class="instagram-panel__text">${escapeHtml(error.message || "Nao foi possivel consultar o Instagram.")}</p>
+    </div>`;
+    updateInstagramModalButtons();
+  }
+}
+
+async function connectInstagram() {
+  try {
+    const result = await request("/instagram/login-url");
+    if (!result?.url) throw new Error("O servidor nao retornou a URL de autorizacao.");
+    window.location.href = result.url;
+  } catch (error) {
+    showToast(error.message || "Nao foi possivel iniciar a conexao com o Instagram.", "error");
+  }
+}
+
+async function disconnectInstagram() {
+  const confirmed = await showConfirm(
+    "Desconectar Instagram",
+    "A conta sera removida do painel. As publicacoes ja feitas permanecem no Instagram."
+  );
+  if (!confirmed) return;
+
+  try {
+    await request("/instagram/disconnect", { method: "DELETE" });
+    showToast("Conta do Instagram desconectada.", "success");
+    await loadInstagramStatus();
+  } catch (error) {
+    showToast(error.message || "Nao foi possivel desconectar a conta.", "error");
+  }
+}
+
+function handleInstagramRedirect() {
+  let params;
+  try {
+    params = new URLSearchParams(window.location.search);
+  } catch {
+    return;
+  }
+
+  const result = params.get("instagram");
+  if (!result) return;
+
+  const messages = {
+    connected: ["Conta do Instagram conectada com sucesso!", "success"],
+    error: ["Nao foi possivel conectar a conta do Instagram. Tente novamente.", "error"],
+    no_account: ["Nenhuma conta profissional do Instagram foi encontrada para este login.", "error"],
+  };
+  const message = messages[result];
+  if (message) showToast(message[0], message[1]);
+
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("instagram");
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  } catch {}
+}
+
+function setInstagramModalFeedback(message, isError = false) {
+  const feedback = document.getElementById("instagram-modal-feedback");
+  if (!feedback) return;
+  feedback.textContent = message || "";
+  feedback.classList.toggle("is-error", Boolean(isError));
+}
+
+function updateInstagramModalButtons() {
+  const canPublish = Boolean(instagramStatus?.configured && instagramStatus.connected);
+  const busy = instagramPublishing || !canPublish;
+  ["publish-feed-btn", "publish-story-btn"].forEach((id) => {
+    const button = document.getElementById(id);
+    if (button) button.disabled = busy;
+  });
+
+  const status = document.getElementById("instagram-modal-status");
+  if (!status) return;
+
+  if (!instagramStatus) {
+    status.textContent = "Consultando a conexao com o Instagram...";
+  } else if (!instagramStatus.configured) {
+    status.textContent = "A integracao com o Instagram nao esta configurada no servidor.";
+  } else if (!instagramStatus.connected) {
+    status.textContent = "Conecte uma conta do Instagram na secao Instagram antes de publicar.";
+  } else {
+    status.textContent = `Conectado como @${instagramStatus.username || "conta do Instagram"}.`;
+  }
+}
+
+function openInstagramModal(postId) {
+  const modal = document.getElementById("instagram-modal");
+  if (!modal) return;
+
+  const post = allPosts.find((item) => String(getResourceId(item)) === String(postId));
+  instagramPostId = postId;
+
+  const idInput = document.getElementById("instagram-post-id");
+  if (idInput) idInput.value = String(postId);
+  const subtitle = document.getElementById("instagram-modal-sub");
+  if (subtitle) subtitle.textContent = post?.titulo || "Escolha entre feed ou story";
+
+  setInstagramModalFeedback("");
+  const publications = document.getElementById("instagram-publications");
+  if (publications) {
+    publications.innerHTML = `<p class="instagram-publications__empty">Carregando publicacoes...</p>`;
+  }
+
+  modal.classList.remove("is-hidden");
+  modal.classList.add("is-visible");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+
+  updateInstagramModalButtons();
+  if (!instagramStatus) loadInstagramStatus();
+  loadInstagramPublications(postId);
+}
+
+function closeInstagramModal() {
+  const modal = document.getElementById("instagram-modal");
+  if (!modal) return;
+
+  modal.classList.remove("is-visible");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+  setTimeout(() => modal.classList.add("is-hidden"), 300);
+}
+
+async function loadInstagramPublications(postId) {
+  const container = document.getElementById("instagram-publications");
+  if (!container) return;
+
+  try {
+    const publications = normalizeCollection(await request(`/instagram/publications?post_id=${postId}`));
+    renderInstagramPublications(publications);
+  } catch (error) {
+    container.innerHTML = `<p class="instagram-publications__empty instagram-publications__empty--error">${escapeHtml(
+      error.message || "Nao foi possivel carregar as publicacoes."
+    )}</p>`;
+  }
+}
+
+function renderInstagramPublications(publications) {
+  const container = document.getElementById("instagram-publications");
+  if (!container) return;
+
+  if (!publications.length) {
+    container.innerHTML = `<p class="instagram-publications__empty">Nenhuma publicacao no Instagram ainda.</p>`;
+    return;
+  }
+
+  container.innerHTML = publications
+    .map((publication) => {
+      const mediaType = publication.media_type || "feed";
+      const status = publication.status || "pending";
+      const date = formatInstagramDate(publication.criado_em);
+      return `<div class="instagram-publication">
+        <span class="instagram-publication__type">${escapeHtml(IG_MEDIA_LABELS[mediaType] || mediaType)}</span>
+        <span class="instagram-publication__status" data-status="${escapeHtml(status)}">${escapeHtml(
+          IG_STATUS_LABELS[status] || status
+        )}</span>
+        ${date ? `<span class="instagram-publication__date">${escapeHtml(date)}</span>` : ""}
+        ${publication.erro ? `<span class="instagram-publication__error">${escapeHtml(publication.erro)}</span>` : ""}
+      </div>`;
+    })
+    .join("");
+}
+
+async function publishInstagram(mediaType) {
+  const postId = instagramPostId;
+  if (!postId || instagramPublishing) return;
+
+  instagramPublishing = true;
+  const feedBtn = document.getElementById("publish-feed-btn");
+  const storyBtn = document.getElementById("publish-story-btn");
+  const chosen = mediaType === "story" ? storyBtn : feedBtn;
+  const chosenLabel = chosen?.textContent;
+  if (chosen) chosen.textContent = "Publicando...";
+  updateInstagramModalButtons();
+  setInstagramModalFeedback("");
+
+  try {
+    await request(`/instagram/publish/${postId}`, {
+      method: "POST",
+      body: { media_type: mediaType },
+    });
+    showToast(`Publicacao no ${IG_MEDIA_LABELS[mediaType] || mediaType} concluida!`, "success");
+    setInstagramModalFeedback(`Publicacao no ${IG_MEDIA_LABELS[mediaType] || mediaType} concluida.`);
+  } catch (error) {
+    setInstagramModalFeedback(error.message || "Nao foi possivel publicar no Instagram.", true);
+  } finally {
+    instagramPublishing = false;
+    if (chosen && chosenLabel) chosen.textContent = chosenLabel;
+    updateInstagramModalButtons();
+    await loadInstagramPublications(postId);
+  }
 }
 
 // === Tab Navigation ===
@@ -939,6 +1194,11 @@ function setupKeyboardShortcuts() {
         closeModal();
         return;
       }
+      const instagramModal = document.getElementById("instagram-modal");
+      if (instagramModal && instagramModal.classList.contains("is-visible")) {
+        closeInstagramModal();
+        return;
+      }
       const passwordModal = document.getElementById("password-modal");
       if (passwordModal && passwordModal.classList.contains("is-visible")) {
         closePasswordModal();
@@ -1065,7 +1325,16 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelector("#password-modal .modal-backdrop")?.addEventListener("click", closePasswordModal);
   document.getElementById("password-form")?.addEventListener("submit", submitPasswordForm);
 
-  // Click actions (edit/delete)
+  // Instagram connection
+  handleInstagramRedirect();
+  loadInstagramStatus();
+  document.getElementById("close-instagram-modal")?.addEventListener("click", closeInstagramModal);
+  document.getElementById("cancel-instagram")?.addEventListener("click", closeInstagramModal);
+  document.querySelector("#instagram-modal .modal-backdrop")?.addEventListener("click", closeInstagramModal);
+  document.getElementById("publish-feed-btn")?.addEventListener("click", () => publishInstagram("feed"));
+  document.getElementById("publish-story-btn")?.addEventListener("click", () => publishInstagram("story"));
+
+  // Click actions (edit/delete/instagram)
   document.addEventListener("click", async (event) => {
     const button = event.target.closest("button[data-action]");
     if (!button) return;
@@ -1073,6 +1342,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const { action, type, id } = button.dataset;
     if (action === "edit") await openModal(type, id);
     if (action === "delete") handleDelete(type, id);
+    if (action === "instagram") openInstagramModal(id);
   });
 
   // Search
